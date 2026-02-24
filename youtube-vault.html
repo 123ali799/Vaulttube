@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VaultTube — Watch Later</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0b0b10; --sur:#111119; --card:#16161f; --brd:#1e1e2d;
+  --red:#ff3c3c; --ora:#ff7c3c; --txt:#f0f0f5; --mut:#6b6b80;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--txt);font-family:'DM Sans',sans-serif;min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 50% at 15% 5%,rgba(255,60,60,.07),transparent 60%);pointer-events:none;z-index:0;}
+.w{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:0 20px;}
+
+/* HEADER */
+header{padding:26px 0 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--brd);margin-bottom:28px;flex-wrap:wrap;gap:14px;}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:3px;background:linear-gradient(135deg,var(--red),var(--ora));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.logo span{-webkit-text-fill-color:var(--txt);}
+.stats{display:flex;gap:20px;font-size:.75rem;color:var(--mut);text-transform:uppercase;letter-spacing:1px;}
+.stats strong{color:var(--txt);font-size:1.05rem;display:block;}
+
+/* ADD BOX */
+.add{background:var(--sur);border:1px solid var(--brd);border-radius:16px;padding:22px;margin-bottom:28px;box-shadow:0 0 50px rgba(255,60,60,.06);}
+.add h2{font-family:'Bebas Neue',sans-serif;font-size:.95rem;letter-spacing:2px;color:var(--mut);margin-bottom:13px;}
+.row{display:flex;gap:10px;}
+.row input{flex:1;background:var(--bg);border:1.5px solid var(--brd);border-radius:10px;padding:13px 16px;color:var(--txt);font-family:'DM Sans',sans-serif;font-size:.95rem;outline:none;transition:border-color .2s,box-shadow .2s;}
+.row input:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(255,60,60,.12);}
+.row input::placeholder{color:var(--mut);}
+.btn{background:linear-gradient(135deg,var(--red),var(--ora));border:none;border-radius:10px;padding:13px 26px;color:#fff;font-family:'DM Sans',sans-serif;font-weight:600;font-size:.92rem;cursor:pointer;white-space:nowrap;transition:opacity .15s,transform .15s;}
+.btn:hover{opacity:.88;transform:translateY(-1px);}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;}
+.errmsg{display:none;color:#ff8a8a;font-size:.82rem;margin-top:10px;padding:8px 13px;background:rgba(255,60,60,.09);border-radius:8px;border-left:3px solid var(--red);}
+.errmsg.on{display:block;}
+
+/* NOTICE */
+.notice{background:rgba(255,180,0,.06);border:1px solid rgba(255,180,0,.2);border-radius:10px;padding:11px 15px;font-size:.8rem;color:#ffcc66;margin-bottom:22px;display:flex;align-items:center;gap:10px;}
+
+/* FILTERS */
+.filters{display:flex;gap:9px;margin-bottom:20px;flex-wrap:wrap;align-items:center;}
+.flbl{font-size:.72rem;color:var(--mut);text-transform:uppercase;letter-spacing:1px;}
+.tag{background:var(--sur);border:1px solid var(--brd);border-radius:20px;padding:5px 14px;font-size:.78rem;color:var(--mut);cursor:pointer;transition:all .15s;}
+.tag:hover,.tag.on{border-color:var(--red);color:var(--red);background:rgba(255,60,60,.07);}
+.srch{margin-left:auto;}
+.srch input{background:var(--sur);border:1px solid var(--brd);border-radius:20px;padding:5px 14px;color:var(--txt);font-family:'DM Sans',sans-serif;font-size:.78rem;outline:none;width:200px;transition:border-color .2s;}
+.srch input:focus{border-color:var(--red);}
+.srch input::placeholder{color:var(--mut);}
+
+/* GRID */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:17px;margin-bottom:60px;}
+.card{background:var(--card);border:1px solid var(--brd);border-radius:14px;overflow:hidden;cursor:pointer;transition:transform .2s,box-shadow .2s,border-color .2s;animation:fi .3s ease forwards;}
+@keyframes fi{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.card:hover{transform:translateY(-4px);box-shadow:0 16px 40px rgba(0,0,0,.45);border-color:rgba(255,60,60,.3);}
+
+.thumb{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden;}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s;}
+.card:hover .thumb img{transform:scale(1.04);}
+
+/* PLAY OVERLAY */
+.pov{position:absolute;inset:0;background:rgba(0,0,0,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;opacity:0;transition:opacity .2s;}
+.card:hover .pov{opacity:1;}
+.pbtn{width:54px;height:54px;background:linear-gradient(135deg,var(--red),var(--ora));border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 24px rgba(255,60,60,.55);}
+.pov-txt{font-size:.72rem;color:rgba(255,255,255,.85);letter-spacing:1px;text-transform:uppercase;}
+
+.wdot{position:absolute;top:8px;left:8px;background:rgba(0,200,100,.92);color:#fff;font-size:.6rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:2px 8px;border-radius:4px;}
+
+.cbody{padding:12px 14px 14px;}
+.ctitle{font-size:.87rem;font-weight:500;line-height:1.4;margin-bottom:9px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.cfoot{display:flex;align-items:center;justify-content:space-between;}
+.cdate{font-size:.7rem;color:var(--mut);}
+.cbtns{display:flex;gap:5px;}
+.ib{background:none;border:none;cursor:pointer;color:var(--mut);padding:4px 6px;border-radius:6px;font-size:.82rem;line-height:1;transition:color .15s,background .15s;}
+.ib:hover{background:var(--brd);color:var(--txt);}
+.ib.d:hover{color:var(--red);}
+.ib.wt:hover{color:#00c864;}
+
+/* EMPTY */
+.empty{text-align:center;padding:70px 20px;color:var(--mut);display:none;}
+.empty.on{display:block;}
+.eico{font-size:3.5rem;margin-bottom:14px;opacity:.3;}
+.empty h3{font-family:'Bebas Neue',sans-serif;font-size:1.4rem;letter-spacing:2px;margin-bottom:6px;}
+
+/* TOAST */
+.toast{position:fixed;bottom:22px;right:22px;background:var(--card);border:1px solid #2a2a3a;border-radius:10px;padding:11px 18px;font-size:.82rem;z-index:200;transform:translateY(60px);opacity:0;transition:all .3s cubic-bezier(.34,1.56,.64,1);box-shadow:0 8px 30px rgba(0,0,0,.4);}
+.toast.on{transform:translateY(0);opacity:1;}
+
+@media(max-width:580px){
+  .row{flex-direction:column;}
+  .grid{grid-template-columns:1fr;}
+  .srch{margin-left:0;width:100%;}
+  .srch input{width:100%;}
+}
+</style>
+</head>
+<body>
+<div class="w">
+  <header>
+    <div class="logo">Vault<span>Tube</span></div>
+    <div class="stats">
+      <div><strong id="st">0</strong>Saved</div>
+      <div><strong id="sw">0</strong>Watched</div>
+      <div><strong id="sl">0</strong>To Watch</div>
+    </div>
+  </header>
+
+  <div class="notice">
+    &#9889; <span><strong>How it works:</strong> Save any YouTube link → click the thumbnail → video opens instantly on YouTube in a new tab. Your list stays saved forever in your browser.</span>
+  </div>
+
+  <div class="add">
+    <h2>&#128204; Save a YouTube Video</h2>
+    <div class="row">
+      <input id="uin" type="text" placeholder="Paste any YouTube URL — youtu.be/... or youtube.com/watch?v=..." />
+      <button class="btn" id="sbtn" onclick="addVideo()">Save Video</button>
+    </div>
+    <div class="errmsg" id="errmsg"></div>
+  </div>
+
+  <div class="filters">
+    <span class="flbl">Show:</span>
+    <div class="tag on"  onclick="setF('all',this)">All</div>
+    <div class="tag"     onclick="setF('unwatched',this)">Unwatched</div>
+    <div class="tag"     onclick="setF('watched',this)">Watched</div>
+    <div class="srch"><input type="text" id="srch" placeholder="Search saved videos..." oninput="render()"/></div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty">
+    <div class="eico">&#128267;</div>
+    <h3>Vault is empty</h3>
+    <p>Paste a YouTube link above to add your first video</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+var vids=[];
+var filt='all';
+try{vids=JSON.parse(localStorage.getItem('vt4')||'[]');}catch(e){vids=[];}
+
+function getID(raw){
+  var u=raw.trim(),m;
+  m=u.match(/youtu\.be\/([A-Za-z0-9_\-]{11})/);        if(m)return m[1];
+  m=u.match(/[?&]v=([A-Za-z0-9_\-]{11})/);              if(m)return m[1];
+  m=u.match(/\/embed\/([A-Za-z0-9_\-]{11})/);           if(m)return m[1];
+  m=u.match(/\/shorts\/([A-Za-z0-9_\-]{11})/);          if(m)return m[1];
+  m=u.match(/\/live\/([A-Za-z0-9_\-]{11})/);            if(m)return m[1];
+  m=u.match(/^([A-Za-z0-9_\-]{11})$/);                  if(m)return m[1];
+  return null;
+}
+
+async function addVideo(){
+  var inp=document.getElementById('uin');
+  var btn=document.getElementById('sbtn');
+  var em=document.getElementById('errmsg');
+  var raw=inp.value.trim();
+  em.classList.remove('on');
+
+  if(!raw){showErr('Please paste a YouTube URL first.');return;}
+  var id=getID(raw);
+  if(!id){showErr('Not a valid YouTube link. Try: https://youtu.be/VIDEOID  or  https://youtube.com/watch?v=VIDEOID');return;}
+  if(vids.find(function(v){return v.id===id;})){toast('Already saved!');inp.value='';return;}
+
+  btn.textContent='Saving...';btn.disabled=true;
+
+  var title=null;
+  try{
+    var r=await fetch('https://noembed.com/embed?url=https://www.youtube.com/watch?v='+id);
+    if(r.ok){var d=await r.json();if(d&&d.title&&!d.error)title=d.title;}
+  }catch(e){}
+  if(!title){
+    try{
+      var r2=await fetch('https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v='+id+'&format=json');
+      if(r2.ok){var d2=await r2.json();if(d2&&d2.title)title=d2.title;}
+    }catch(e){}
+  }
+  if(!title)title='YouTube Video ('+id+')';
+
+  vids.unshift({id:id,title:title,url:'https://www.youtube.com/watch?v='+id,saved:Date.now(),watched:false});
+  save();inp.value='';btn.textContent='Save Video';btn.disabled=false;
+  render();toast('Saved to vault!');
+}
+
+function showErr(msg){
+  var e=document.getElementById('errmsg');
+  e.textContent=msg;e.classList.add('on');
+  document.getElementById('sbtn').textContent='Save Video';
+  document.getElementById('sbtn').disabled=false;
+}
+
+// Open directly on YouTube — no blocked embed nonsense
+function openVideo(id){
+  var v=vids.find(function(x){return x.id===id;});
+  if(!v)return;
+  // Mark watched
+  if(!v.watched){v.watched=true;save();render();}
+  // Open on YouTube directly
+  window.open(v.url,'_blank','noopener,noreferrer');
+}
+
+function toggleW(id,e){
+  e.stopPropagation();
+  var v=vids.find(function(x){return x.id===id;});
+  if(v){v.watched=!v.watched;save();render();toast(v.watched?'Marked watched':'Marked unwatched');}
+}
+
+function delVid(id,e){
+  e.stopPropagation();
+  vids=vids.filter(function(x){return x.id!==id;});
+  save();render();toast('Removed');
+}
+
+function setF(f,el){
+  filt=f;
+  document.querySelectorAll('.tag').forEach(function(t){t.classList.remove('on');});
+  el.classList.add('on');render();
+}
+
+function render(){
+  var q=(document.getElementById('srch').value||'').toLowerCase();
+  var out=vids.filter(function(v){
+    if(filt==='watched'&&!v.watched)return false;
+    if(filt==='unwatched'&&v.watched)return false;
+    if(q&&!v.title.toLowerCase().includes(q))return false;
+    return true;
+  });
+  var g=document.getElementById('grid');
+  var em=document.getElementById('empty');
+  if(!out.length){g.innerHTML='';em.classList.add('on');}
+  else{
+    em.classList.remove('on');
+    g.innerHTML=out.map(function(v,i){
+      var th='https://i.ytimg.com/vi/'+v.id+'/hqdefault.jpg';
+      var fb='https://i.ytimg.com/vi/'+v.id+'/mqdefault.jpg';
+      return '<div class="card" style="animation-delay:'+(i*.04)+'s" onclick="openVideo(\''+v.id+'\')">'
+        +'<div class="thumb">'
+        +'<img src="'+th+'" onerror="this.src=\''+fb+'\';this.onerror=null;" alt="'+esc(v.title)+'" loading="lazy"/>'
+        +(v.watched?'<div class="wdot">&#10003; Watched</div>':'')
+        +'<div class="pov">'
+        +'<div class="pbtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg></div>'
+        +'<span class="pov-txt">Watch on YouTube</span>'
+        +'</div>'
+        +'</div>'
+        +'<div class="cbody">'
+        +'<div class="ctitle">'+esc(v.title)+'</div>'
+        +'<div class="cfoot">'
+        +'<span class="cdate">'+ago(v.saved)+'</span>'
+        +'<div class="cbtns">'
+        +'<button class="ib wt" title="'+(v.watched?'Mark unwatched':'Mark watched')+'" onclick="toggleW(\''+v.id+'\',event)">'+(v.watched?'&#8617;':'&#10003;')+'</button>'
+        +'<button class="ib d" title="Remove" onclick="delVid(\''+v.id+'\',event)">&#128465;</button>'
+        +'</div></div></div></div>';
+    }).join('');
+  }
+  document.getElementById('st').textContent=vids.length;
+  document.getElementById('sw').textContent=vids.filter(function(v){return v.watched;}).length;
+  document.getElementById('sl').textContent=vids.filter(function(v){return !v.watched;}).length;
+}
+
+function save(){try{localStorage.setItem('vt4',JSON.stringify(vids));}catch(e){}}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function ago(ts){
+  var s=(Date.now()-ts)/1000;
+  if(s<60)return 'just now';
+  if(s<3600)return Math.floor(s/60)+'m ago';
+  if(s<86400)return Math.floor(s/3600)+'h ago';
+  return Math.floor(s/86400)+'d ago';
+}
+function toast(msg){
+  var t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('on');
+  clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('on');},2600);
+}
+
+document.getElementById('uin').addEventListener('keydown',function(e){if(e.key==='Enter')addVideo();});
+render();
+</script>
+</body>
+</html>
